@@ -535,3 +535,5 @@ article {
 #gen .aiGrid :is(input, select) {
   width: 100%;
 }
+
+.version {font-size: 12px; color: var(--green); font-weight: 600; letter-spacing: normal;}

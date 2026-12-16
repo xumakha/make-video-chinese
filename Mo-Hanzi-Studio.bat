@@ -1,4 +1,7 @@
 @echo off
-cd /d "%~dp0"
-if not exist "Hanzi Studio.exe" call Build-EXE.bat
-if exist "Hanzi Studio.exe" start "" "Hanzi Studio.exe"
+setlocal
+pushd "%~dp0" || exit /b 1
+call ".\Build-EXE.bat" -Open
+set "result=%errorlevel%"
+popd
+exit /b %result%
