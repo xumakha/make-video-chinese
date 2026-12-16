@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><link rel="icon" href="/Hanzi.ico" /><title>Hanzi Studio</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <b class="logo">汉</b><strong>Hanzi Studio</strong
+    ><span id="saved"><i data-i="check"></i> Đã lưu trên máy</span>
+    <button id="folder"><i data-i="folder-open"></i>Thư mục xuất</button>
+    <button class="primary" id="render">
+      <i data-i="download"></i>Xuất MP4
+    </button>
+  </header>
+  <main>
+    <section class="editor">
+      <h2>
+        <i data-i="file-text"></i>Nội dung
+        <button id="ai" class="ai"><i data-i="sparkles"></i>Tạo bằng AI</button>
+      </h2>
+      <div class="pad">
+        <label>Bài đọc tiếng Trung <small id="count"></small></label>
+        <textarea
+          lang="zh-CN"
+          id="source"
+          maxlength="4000"
+          placeholder="Nhập hoặc dán đoạn văn tiếng Trung…"
+        >
+清晨，阳光洒在窗前。
+我打开窗户，
+听见小鸟在唱歌。
+微风吹过树梢，
+带来淡淡的花香。
+我泡了一杯热茶，
+坐在窗边看书。
+新的一天开始了。</textarea>
+        <div class="row">
+          <button id="load"><i data-i="upload"></i>Nhập TXT</button
+          ><button id="save"><i data-i="download"></i>Lưu TXT</button
+          ><button id="clear" title="Xóa bài"><i data-i="x"></i></button>
+        </div>
+      </div>
+      <h3>
+        <i data-i="languages"></i> Pinyin tự động <small id="lines"></small>
+      </h3>
+      <div id="pairs"></div>
+    </section>
+    <article>
+      <div class="bar">
+        <h2><i data-i="eye"></i>Xem trước</h2>
+        <small>9 : 16</small>
+      </div>
+      <div id="screen"><canvas width="720" height="1280"></canvas></div>
+      <div class="controls">
+        <button id="restart" title="Về đầu"><i data-i="rotate-ccw"></i></button
+        ><button class="primary" id="play" title="Phát / Dừng">
+          <i data-i="play"></i></button
+        ><input type="range" id="seek" min="0" max="1000" value="0" /><span
+          id="time"
+        ></span>
+      </div>
+    </article>
+    <section id="settings">
+      <h2><i data-i="settings-2"></i>Cài đặt video</h2>
+      <details open>
+        <summary><i data-i="type"></i>Chữ và chuyển động</summary>
+        <label
+          >Kiểu chữ<select id="font">
+            <option value="sans-serif">Hiện đại</option>
+            <option value="serif">Cổ điển</option>
+          </select></label
+        >
+        <div data-range="size,38,84,60,px">Cỡ chữ Hán</div>
+        <div data-range="pySize,19,45,32,px">Cỡ pinyin</div>
+        <label
+          >Màu chữ
+          <div class="row">
+            汉 <input type="color" id="color" value="#ffffff" /> pīn
+            <input type="color" id="pyColor" value="#ffe1a6" /></div
+        ></label>
+        <div data-range="speed,1,8,3,s/dòng">Tốc độ cuộn</div>
+        <label
+          >Hiển thị pinyin<input type="checkbox" id="showPy" checked
+        /></label>
+      </details>
+      <details open>
+        <summary><i data-i="image"></i>Hình nền</summary>
+        <input type="hidden" id="bg" />
+        <div id="themes" role="group" aria-label="Chọn hình nền"></div>
+        <button id="background"><i data-i="plus"></i> Thêm ảnh hoặc video</button>
+        <div data-range="dim,0,90,28,%">Làm tối nền</div>
+      </details>
+      <details open>
+        <summary><i data-i="music"></i>Nhạc nền</summary>
+        <div class="row">
+          <select id="music">
+            <option value="">Không dùng nhạc</option></select
+          ><button id="addMusic" title="Thêm nhạc">
+            <i data-i="plus"></i>
+          </button>
+        </div>
+        <div data-range="volume,0,100,12,%">Âm lượng</div>
+      </details>
+      <details open>
+        <summary><i data-i="mic"></i>Giọng đọc</summary>
+        <label>Đọc theo bài<input type="checkbox" id="speech" /></label>
+        <select id="voice">
+          <option>Tingting</option>
+          <option value="Eddy (Chinese (China mainland))">Eddy</option>
+          <option value="Flo (Chinese (China mainland))">Flo</option>
+          <option>Meijia</option>
+        </select>
+        <div data-range="rate,-50,100,0,%">Tốc độ đọc</div>
+        <div data-range="pitch,-50,50,0,%">Cao độ</div>
+        <button id="listen"><i data-i="audio-lines"></i>Nghe thử</button>
+      </details>
+      <details open>
+        <summary><i data-i="clapperboard"></i>Đầu ra</summary>
+        <label
+          >Độ phân giải<select id="resolution">
+            <option value="1080">1080 × 1920</option>
+            <option value="720">720 × 1280</option>
+          </select></label
+        >
+        <label>Watermark<input type="checkbox" id="mark" checked /></label
+        ><input id="brand" value="Hanzi Studio" maxlength="36" />
+        <label
+          >Mở thư mục sau khi xuất<input id="reveal" type="checkbox"
+        /></label>
+      </details>
+    </section>
+  </main>
+  <dialog id="gen">
+    <h2>
+      <i data-i="sparkles"></i>Tạo bài với Gemini<button id="close">
+        <i data-i="x"></i>
+      </button>
+    </h2>
+    <label
+      >API key
+      <a
+        href="https://aistudio.google.com/api-keys"
+        target="_blank"
+        rel="noopener"
+        >Lấy khóa ở Google AI Studio ↗</a
+      ></label
+    >
+    <input
+      type="password"
+      id="key"
+      autocomplete="off"
+      placeholder="Chỉ dùng trong phiên này"
+    />
+    <label>Model<input id="model" value="gemini-3.1-flash-lite" /></label>
+    <label>Chủ đề</label
+    ><input id="topic" placeholder="Ví dụ: Một buổi sáng ở Bắc Kinh" />
+    <div class="row">
+      <select id="level">
+        <option>HSK 1</option>
+        <option>HSK 2</option>
+        <option selected>HSK 3</option>
+        <option>HSK 4</option>
+        <option>HSK 5</option>
+        <option>HSK 6</option></select
+      ><select id="length">
+        <option value="80">80 chữ</option>
+        <option value="150">150 chữ</option>
+        <option value="300">300 chữ</option>
+      </select>
+    </div>
+    <p>
+      Chủ đề được gửi đến Google. Gói miễn phí có hạn mức và Google có thể dùng
+      dữ liệu để cải thiện sản phẩm.
+    </p>
+    <textarea id="draft" hidden></textarea>
+    <p id="err"></p>
+    <div class="row">
+      <button id="ask">Tạo bài</button
+      ><button id="use" class="primary" disabled>Dùng bài này</button>
+    </div>
+  </dialog>
+  <dialog id="job">
+    <h2 id="status"></h2>
+    <progress max="100"></progress><button id="cancel">Hủy</button>
+  </dialog>
+  <div id="toast" hidden></div>
+  <script src="pinyin.js"></script>
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</html>

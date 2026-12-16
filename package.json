@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "express": "^5.3.0",
+    "lucide-static": "^1.93.0",
+    "multer": "^2.5.0",
+    "pinyin-pro": "^3.29.5",
+    "ws": "^8.23.3"
+  },
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node test.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.3"
+  }
+}

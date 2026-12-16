@@ -1,0 +1,11 @@
+node_modules/
+media/
+output/
+temp/
+win-build/
+*.zip
+.DS_Store
+
+*.exe
+.env
+.env.*
