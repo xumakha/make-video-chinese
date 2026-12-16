@@ -21,7 +21,7 @@ try {
 } finally { $sha.Dispose() }
 
 function Open-HanziStudio {
-    Write-Host 'Dang mo Hanzi Studio Desktop 2.0.2...' -ForegroundColor Green
+    Write-Host 'Dang mo Hanzi Studio Desktop 2.0.3...' -ForegroundColor Green
     Start-Process -FilePath $installed -WorkingDirectory $homeDir
 }
 if ($OpenIfCurrent -and (Test-Path -LiteralPath $stamp) -and (Test-Path -LiteralPath $installed)) {
@@ -61,12 +61,13 @@ try {
     }
     Install-HanziRuntime $root $stage $tmp
     Write-Host '[3/4] Dong goi ung dung...'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'splash.png') -Destination $tmp
     $payload = Join-Path $tmp 'payload.zip'
     [IO.Compression.ZipFile]::CreateFromDirectory($stage,$payload,[IO.Compression.CompressionLevel]::Fastest,$false)
     Write-Host '[4/4] Tao Hanzi Studio.exe va bieu tuong Desktop...'
     Push-Location -LiteralPath $tmp
     try {
-        & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /resource:payload.zip,payload.zip "/win32icon:$root\public\Hanzi.ico" '/out:Hanzi Studio.exe' "$root\windows\Hanzi.cs"
+        & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /resource:payload.zip,payload.zip /resource:splash.png,splash.png "/win32icon:$root\public\Hanzi.ico" '/out:Hanzi Studio.exe' "$root\windows\Hanzi.cs"
         if ($LASTEXITCODE -ne 0) { throw 'Compiler failed.' }
     } finally { Pop-Location }
     Copy-Item -LiteralPath (Join-Path $tmp 'Hanzi Studio.exe') -Destination $exe -Force

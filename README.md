@@ -12,8 +12,8 @@
 
 1. Tải ZIP từ GitHub hoặc dùng gói đầy đủ Hanzi-Studio-Windows-x64.zip. Bấm **Extract All** để giải nén vào thư mục có quyền ghi. Đóng Hanzi Studio cũ, kể cả biểu tượng trong khay hệ thống.
 2. Nhấp đúp **Build-EXE.bat**. Bản từ GitHub cần Internet lần đầu để tải Electron, Node.js, FFmpeg và các thư viện. Bản đầy đủ có thể build ngoại tuyến. Máy cần Windows 10/11 x64 với PowerShell 5.1 và .NET Framework 4.x đi kèm Windows. Script kiểm tra mã SHA-256, thử giọng Mandarin và bộ mã hóa video trước khi đóng gói. Không cần tự cài Node.js, npm, FFmpeg hay Visual Studio.
-3. Sau khi cài xong, **Hanzi Studio Desktop 2.0.2** tự mở. Góc trái có nhãn **v2.0.2**. Lần sau có thể mở từ Desktop hoặc dùng **Mo-Hanzi-Studio.bat** để kiểm tra thay đổi trong thư mục mã nguồn và tự build lại nếu cần. Ứng dụng đã cài cho tài khoản hiện tại trong %LOCALAPPDATA%\Hanzi Studio. Bạn có thể xóa thư mục giải nén sau khi cài. Một bản EXE riêng cũng nằm cạnh Build-EXE.bat.
-4. Có thể chép riêng EXE sang máy Windows x64 khác. Lần đầu mở, ứng dụng giải nén thành phần chạy vào %LOCALAPPDATA%\Hanzi Studio. Bản EXE lưu video trong thư mục output và nhạc, nền trong media tại đây. Nếu chuyển từ bản BAT, chép thư mục media cũ vào đây để dùng lại tệp đã tải lên.
+3. Sau khi cài xong, **Hanzi Studio Desktop 2.0.3** tự mở. Góc trái có nhãn **v2.0.3**. Lần sau có thể mở từ Desktop hoặc dùng **Mo-Hanzi-Studio.bat** để kiểm tra thay đổi trong thư mục mã nguồn và tự build lại nếu cần. Ứng dụng đã cài cho tài khoản hiện tại trong %LOCALAPPDATA%\Hanzi Studio. Bạn có thể xóa thư mục giải nén sau khi cài. Một bản EXE riêng cũng nằm cạnh Build-EXE.bat.
+4. Có thể chép riêng EXE sang máy Windows x64 khác. Màn hình chờ Sơn thủy hiện giữa màn hình cho đến khi cửa sổ chính sẵn sàng. Lần đầu mở, ứng dụng giải nén thành phần chạy vào %LOCALAPPDATA%\Hanzi Studio. Bản EXE lưu video trong thư mục output và nhạc, nền trong media tại đây. Nếu chuyển từ bản BAT, chép thư mục media cũ vào đây để dùng lại tệp đã tải lên.
 5. Bấm **Thư mục xuất** trong ứng dụng để xem các MP4. Đợi xuất xong trước khi đóng cửa sổ.
 
 ## Cài đặt AI

@@ -21,7 +21,7 @@ let win;
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on("second-instance", () => {
-    if (win) {
+    if (win && (win.isVisible() || win.isMinimized())) {
       if (win.isMinimized()) win.restore();
       win.show();
       win.focus();
@@ -63,6 +63,7 @@ else {
       }
       win = new BrowserWindow({
         title: "Hanzi Studio",
+        show: false,
         width: 1440,
         height: 940,
         minWidth: 960,
@@ -96,7 +97,11 @@ else {
           shell.openExternal(url);
         return { action: "deny" };
       });
-      await win.loadURL(origin + "/");
+      await Promise.all([
+        require("node:events").once(win, "ready-to-show"),
+        win.loadURL(origin + "/"),
+      ]);
+      win.show();
     })
     .catch((err) => {
       dialog.showErrorBox(
