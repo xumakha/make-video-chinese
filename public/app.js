@@ -44,9 +44,7 @@ async function request(url, body) {
 const config = JSON.parse(localStorage.hanzi || "{}");
 const savedVoice = config.voice;
 const fields = [
-  ...document.querySelectorAll(
-    "#settings input,#settings select,#source,#model,#level,#length",
-  ),
+  ...document.querySelectorAll("#settings input,#settings select,#source"),
 ];
 let library = config.library || [],
   theme = config.theme || 0,
@@ -509,6 +507,7 @@ $("settings").oninput = (e) => {
   rebuild();
 };
 $("source").oninput = () => {
+  $("undoAI").hidden = true;
   edits = {};
   rebuild();
 };
@@ -560,38 +559,104 @@ $("save").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $("folder").onclick = () => request("folder", {});
-$("ai").onclick = () => {
+const aiFields = [
+  "model",
+  "prompt",
+  "topic",
+  "level",
+  "length",
+  "temperature",
+  "genre",
+  "script",
+];
+async function aiCall(method, data) {
+  if (!window.hanziAI)
+    throw Error("Mở Hanzi Studio bằng ứng dụng desktop để dùng Gemini.");
+  const result = await window.hanziAI[method](data);
+  if (result.error) throw Error(result.error);
+  return result.value;
+}
+function fillAI(settings) {
+  for (const id of aiFields) $(id).value = settings[id];
+  $("key").value = "";
+  $("deleteKey").hidden = !settings.hasKey && !settings.locked;
+  if (settings.locked)
+    $("err").textContent =
+      "Không đọc được khóa trên tài khoản này. Xóa khóa cũ rồi nhập lại.";
+  $("key").placeholder = settings.hasKey
+    ? "••••••••••••  Nhập khóa mới để thay thế"
+    : "Nhập API key Gemini";
+  $("keyStatus").textContent = settings.hasKey
+    ? "Đã lưu khóa mã hóa trên máy này."
+    : "Khóa được mã hóa theo tài khoản hệ điều hành.";
+}
+async function openAI(settings) {
   stop();
+  $("err").textContent = "";
+  fillAI(settings || (await aiCall("settings")));
   $("gen").showModal();
-};
+  if (!val("key") && !$("deleteKey").hidden) $("topic").focus();
+}
+action("aiSettings", () => openAI());
 $("close").onclick = () => $("gen").close();
-action("ask", async () => {
-  $("err").textContent = "Đang tạo bài…";
-  $("use").disabled = true;
-  persist();
+$("gen").onclose = () => {
+  $("key").value = "";
+};
+action("deleteKey", async () => {
+  if (!confirm("Xóa khóa Gemini đã lưu trên máy?")) return;
   try {
-    if (!val("key").trim() || !val("topic").trim())
-      throw Error("Nhập khóa và chủ đề trước khi tạo bài.");
-    const response = await request("generate", {
-      topic: val("topic"),
-      key: val("key").trim(),
-      level: val("level"),
-      size: val("length"),
-      model: val("model").trim(),
-    });
-    $("draft").value = await response.text();
-    $("draft").hidden = false;
-    $("use").disabled = false;
+    fillAI(await aiCall("removeKey"));
     $("err").textContent = "";
   } catch (e) {
     $("err").textContent = e.message;
   }
 });
-$("use").onclick = () => {
-  $("source").value = val("draft");
-  $("source").oninput();
-  $("gen").close();
+action("saveAI", async () => {
+  try {
+    const input = Object.fromEntries(aiFields.map((id) => [id, val(id)]));
+    await aiCall("save", { ...input, key: val("key") });
+    $("gen").close();
+    notify("Đã lưu cài đặt Gemini trên máy.");
+  } catch (e) {
+    $("err").textContent = e.message;
+  }
+});
+let previousAI;
+$("undoAI").onclick = () => {
+  if (!previousAI) return;
+  $("source").value = previousAI.text;
+  edits = previousAI.edits;
+  previousAI = null;
+  $("undoAI").hidden = true;
+  rebuild();
 };
+action("ai", async () => {
+  const settings = await aiCall("settings");
+  if (!settings.hasKey) return openAI(settings);
+  stop();
+  const source = $("source");
+  const original = source.value;
+  $("ai").lastChild.textContent = "Đang tạo…";
+  for (const id of ["aiSettings", "clear", "load", "undoAI", "render"])
+    $(id).disabled = true;
+  source.readOnly = true;
+  try {
+    const text = await aiCall("generate");
+    previousAI = { text: original, edits };
+    source.value = text;
+    edits = {};
+    rebuild();
+    source.scrollTop = 0;
+    $("pairs").scrollTop = 0;
+    $("undoAI").hidden = false;
+    notify("Đã điền bài mới và cập nhật pinyin.");
+  } finally {
+    $("ai").lastChild.textContent = "Tạo bằng AI";
+    source.readOnly = false;
+    for (const id of ["aiSettings", "clear", "load", "undoAI", "render"])
+      $(id).disabled = false;
+  }
+});
 function seekFrame(t) {
   if (!bg?.duration) return;
   return new Promise((resolve, reject) => {

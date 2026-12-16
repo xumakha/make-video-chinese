@@ -10,7 +10,7 @@ $stage = Join-Path $tmp 'app'
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 try {
 
-    foreach ($item in @('server.cjs','speech.ps1','public','README.md')) {
+    foreach ($item in @('server.cjs','desktop.cjs','preload.cjs','ai.cjs','speech.ps1','public','README.md')) {
         Copy-Item -LiteralPath (Join-Path $root $item) -Destination $stage -Recurse -Force
     }
     Install-HanziRuntime $root $stage $tmp
@@ -29,7 +29,7 @@ try {
     $installed = Join-Path $homeDir 'Hanzi Studio.exe'
     try {
         Copy-Item -LiteralPath $exe -Destination $installed -Force
-    } catch { throw 'Hay thoat Hanzi Studio trong khay he thong roi bam Build-EXE.bat lan nua.' }
+    } catch { throw 'Hay thoat Hanzi Studio  roi bam Build-EXE.bat lan nua.' }
     $desktop = [Environment]::GetFolderPath('DesktopDirectory')
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut((Join-Path $desktop 'Hanzi Studio.lnk'))

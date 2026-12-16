@@ -471,3 +471,67 @@ article {
 #seek {
   min-width: 20px;
 }
+[hidden] {
+  display: none !important;
+}
+#gen {
+  width: min(570px, 94vw);
+  max-height: 92vh;
+}
+#gen > label + *,
+#gen > #prompt,
+#keyStatus {
+  margin: 7px 0 0;
+}
+#gen input,
+#gen select,
+#gen textarea {
+  max-width: 100%;
+  font:
+    14px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+#prompt {
+  height: 96px;
+}
+.aiGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+.aiGrid label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.aiGrid select {
+  height: 41px;
+}
+#saveAI {
+  margin-left: auto;
+}
+#keyStatus {
+  color: var(--green);
+}
+#undoAI:not([hidden]) + #ai {
+  margin-left: 0;
+}
+@media (max-width: 1230px) {
+  .editor h2 {
+    flex-wrap: wrap;
+    padding-block: 9px;
+  }
+  .editor h2 button {
+    font-size: 12px;
+    padding: 7px;
+  }
+}
+.aiGrid label {
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+}
+#gen .aiGrid :is(input, select) {
+  width: 100%;
+}

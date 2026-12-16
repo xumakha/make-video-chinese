@@ -8,7 +8,8 @@ const { spawn, execFile } = require("node:child_process"),
   run = require("node:util").promisify(execFile);
 process.chdir(process.env.HANZI_DATA || __dirname);
 const app = express(),
-  port = 3765,
+  token = process.versions.electron ? randomUUID() : null,
+  port = token ? 3766 : 3765,
   host = "127.0.0.1:" + port,
   origin = "http://" + host;
 for (const dir of ["media", "output", "temp"])
@@ -22,6 +23,7 @@ for (const f of fs.readdirSync("temp")) {
 }
 app.use((req, res, next) => {
   if (
+    (token && req.headers["x-hanzi-session"] !== token) ||
     req.headers.host !== host ||
     (req.method !== "GET" && req.headers.origin !== origin)
   )
@@ -64,47 +66,6 @@ app.post("/media", upload.single("file"), (req, res) => {
   res.json({ id });
 });
 app.use(express.json());
-app.post("/generate", async ({ body: b }, res) => {
-  if (!/^gemini-[a-z0-9.-]+$/.test(b.model))
-    return res.status(400).send("Tên model không hợp lệ");
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/" +
-      b.model +
-      ":generateContent",
-    {
-      method: "POST",
-      signal: AbortSignal.timeout(60000),
-      headers: { "x-goog-api-key": b.key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                text: `Write a coherent Mandarin passage for ${b.level} learners in approximately ${b.size} Chinese characters about this topic: ${b.topic}. Output ONLY simplified Chinese with punctuation, short sentences, one per line. No title, pinyin, markup or translation.`,
-              },
-            ],
-          },
-        ],
-      }),
-    },
-  );
-  const data = await response.json();
-  const result = data.candidates?.[0]?.content?.parts
-    ?.filter((p) => !p.thought)
-    .map((p) => p.text)
-    .join("")
-    .trim();
-  if (!result)
-    return res.status(400).send(
-      {
-        429: "Đã hết hạn mức Gemini. Hãy thử lại sau.",
-        404: "Model không khả dụng. Hãy đổi model.",
-        403: "Khóa không có quyền truy cập.",
-      }[response.status] ||
-        "Không tạo được bài. Kiểm tra API key, model hoặc chủ đề.",
-    );
-  res.send(result);
-});
 const clamp = (x, min, max) => Math.min(max, Math.max(min, Number(x) || 0));
 const win = process.platform === "win32";
 const powershell = (...args) =>
@@ -252,7 +213,9 @@ const wss = new WebSocketServer({
   server,
   maxPayload: 12e6,
   verifyClient: ({ origin: o, req }) =>
-    o === origin && req.headers.host === host,
+    o === origin &&
+    req.headers.host === host &&
+    (!token || req.headers["x-hanzi-session"] === token),
 });
 wss.on("connection", (socket) => {
   let proc,
@@ -354,3 +317,5 @@ wss.on("connection", (socket) => {
     } else proc.stdin.end();
   });
 });
+
+module.exports = { server, origin, token };

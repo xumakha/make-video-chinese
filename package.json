@@ -8,10 +8,11 @@
     "ws": "^8.23.3"
   },
   "scripts": {
-    "start": "node server.cjs",
+    "start": "electron desktop.cjs",
     "test": "node test.cjs"
   },
   "devDependencies": {
+    "electron": "45.7.0",
     "playwright-core": "^1.66.0",
     "prettier": "^3.10.3"
   }

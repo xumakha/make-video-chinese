@@ -1,4 +1,4 @@
-const { chromium } = require("playwright-core");
+const { _electron } = require("playwright-core");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
 const path = require("node:path"),
@@ -6,26 +6,58 @@ const path = require("node:path"),
   os = require("node:os");
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hanzi-"));
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
-  try {
-    const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    const errors = [];
+  const entry = path.join(tmp, "fixture.cjs");
+  fs.writeFileSync(
+    entry,
+    `
+    global.fetch=async(url,opts)=>{
+      if(opts.headers['x-goog-api-key']!=='mock-token'||!opts.body.includes("Chào hỏi")||!opts.body.includes("Ví dụ")) throw Error("invalid request");
+      return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"你好，朋友！"}]}}]})}
+    };
+    require(${JSON.stringify(path.resolve(__dirname, "desktop.cjs"))});
+  `,
+  );
+  const errors = [];
+  let instance;
+  async function launch() {
+    instance = await _electron.launch({
+      args: [entry],
+      env: { ...process.env, HANZI_DATA: tmp },
+    });
+    const p = await instance.firstWindow();
     p.on("pageerror", (e) => errors.push(e.message));
-    await p.goto("http://127.0.0.1:3765/");
+    await p.waitForSelector("#pairs input");
+    return p;
+  }
+  try {
+    let p = await launch();
     await p.waitForFunction(() => document.querySelector("#pairs input"));
     assert.match(
       await p.locator("#pairs input").first().inputValue(),
       /qīng chén/,
     );
-    await p.route("**/generate", async (route) => {
-      assert.equal(route.request().postDataJSON().topic, "Chào hỏi");
-      await route.fulfill({ body: "你好，朋友！" });
-    });
-    await p.click("#ai");
+    await p.click("#aiSettings");
     await p.fill("#key", "mock-token");
     await p.fill("#topic", "Chào hỏi");
-    await p.click("#ask");
-    await p.click("#use");
+    await p.fill("#prompt", "Ví dụ");
+    await p.click("#saveAI");
+    await p.waitForSelector("#gen", { state: "hidden" });
+    assert(
+      !fs.readFileSync(path.join(tmp, "gemini.bin")).includes("mock-token"),
+    );
+    await instance.close();
+    p = await launch();
+    await p.click("#aiSettings");
+    await p.waitForSelector("#gen");
+    assert.equal(await p.inputValue("#key"), "");
+    assert.equal(await p.inputValue("#topic"), "Chào hỏi");
+    await p.click("#close");
+    await p.click("#ai");
+    await p.waitForSelector("#undoAI");
+    await p.click("#undoAI");
+    assert.match(await p.inputValue("#source"), /清晨/);
+    await p.click("#ai");
+    await p.waitForSelector("#undoAI");
     assert.equal(await p.inputValue("#source"), "你好，朋友！");
     assert(
       !(await p.evaluate(() => localStorage.hanzi.includes("mock-token"))),
@@ -36,7 +68,11 @@ const path = require("node:path"),
         document.getElementById("seek").value = "0";
         document.getElementById("seek").dispatchEvent(new Event("input"));
       });
-      assert(await p.evaluate(() => firstY(0) >= 640 && firstY(0) <= 850 && firstY(.5) < firstY(0)));
+      assert(
+        await p.evaluate(
+          () => firstY(0) >= 640 && firstY(0) <= 850 && firstY(0.5) < firstY(0),
+        ),
+      );
       await p.click("#render");
       await p.waitForSelector("#job", { state: "hidden", timeout: 120000 });
       const toast = await p.locator("#toast").textContent();
@@ -50,7 +86,7 @@ const path = require("node:path"),
           "-of",
           "json",
           "-show_streams",
-          file,
+          path.join(tmp, file),
         ]),
       );
       assert.equal(info.streams[0].width, width);
@@ -99,7 +135,7 @@ const path = require("node:path"),
     }
     assert.deepEqual(errors, []);
   } finally {
-    await browser.close();
+    await instance?.close();
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 })();

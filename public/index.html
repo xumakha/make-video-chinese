@@ -8,6 +8,7 @@
   <header>
     <b class="logo">汉</b><strong>Hanzi Studio</strong
     ><span id="saved"><i data-i="check"></i> Đã lưu trên máy</span>
+    <button id="aiSettings"><i data-i="settings-2"></i>Cài đặt AI</button>
     <button id="folder"><i data-i="folder-open"></i>Thư mục xuất</button>
     <button class="primary" id="render">
       <i data-i="download"></i>Xuất MP4
@@ -17,7 +18,11 @@
     <section class="editor">
       <h2>
         <i data-i="file-text"></i>Nội dung
-        <button id="ai" class="ai"><i data-i="sparkles"></i>Tạo bằng AI</button>
+        <button hidden id="undoAI" title="Khôi phục bài trước">
+          <i data-i="rotate-ccw"></i>Hoàn tác</button
+        ><button id="ai" class="ai">
+          <i data-i="sparkles"></i>Tạo bằng AI
+        </button>
       </h2>
       <div class="pad">
         <label>Bài đọc tiếng Trung <small id="count"></small></label>
@@ -88,7 +93,9 @@
         <summary><i data-i="image"></i>Hình nền</summary>
         <input type="hidden" id="bg" />
         <div id="themes" role="group" aria-label="Chọn hình nền"></div>
-        <button id="background"><i data-i="plus"></i> Thêm ảnh hoặc video</button>
+        <button id="background">
+          <i data-i="plus"></i> Thêm ảnh hoặc video
+        </button>
         <div data-range="dim,0,90,28,%">Làm tối nền</div>
       </details>
       <details open>
@@ -131,53 +138,100 @@
       </details>
     </section>
   </main>
-  <dialog id="gen">
-    <h2>
-      <i data-i="sparkles"></i>Tạo bài với Gemini<button id="close">
+  <dialog id="gen" aria-labelledby="aiTitle">
+    <h2 id="aiTitle">
+      <i data-i="sparkles"></i>Cài đặt AI<button id="close" aria-label="Đóng">
         <i data-i="x"></i>
       </button>
     </h2>
-    <label
-      >API key
+    <label for="key"
+      >Gemini API key
       <a
         href="https://aistudio.google.com/api-keys"
         target="_blank"
         rel="noopener"
-        >Lấy khóa ở Google AI Studio ↗</a
+        >Lấy khóa tại Google AI Studio ↗</a
       ></label
     >
-    <input
-      type="password"
-      id="key"
-      autocomplete="off"
-      placeholder="Chỉ dùng trong phiên này"
-    />
-    <label>Model<input id="model" value="gemini-3.1-flash-lite" /></label>
-    <label>Chủ đề</label
-    ><input id="topic" placeholder="Ví dụ: Một buổi sáng ở Bắc Kinh" />
     <div class="row">
-      <select id="level">
-        <option>HSK 1</option>
-        <option>HSK 2</option>
-        <option selected>HSK 3</option>
-        <option>HSK 4</option>
-        <option>HSK 5</option>
-        <option>HSK 6</option></select
-      ><select id="length">
-        <option value="80">80 chữ</option>
-        <option value="150">150 chữ</option>
-        <option value="300">300 chữ</option>
-      </select>
+      <input
+        id="key"
+        type="password"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Nhập API key"
+      /><button id="deleteKey" hidden>Xóa khóa</button>
+    </div>
+    <p id="keyStatus"></p>
+    <label for="topic">Chủ đề <small>Để trống để AI tự chọn</small></label>
+    <input
+      id="topic"
+      maxlength="300"
+      placeholder="Ví dụ: Một buổi sáng ở Bắc Kinh"
+    />
+    <label for="prompt">Prompt hướng dẫn AI</label>
+    <textarea
+      id="prompt"
+      maxlength="4000"
+      placeholder="Mô tả nội dung, từ vựng và cách viết bạn muốn…"
+    ></textarea>
+    <div class="aiGrid">
+      <label
+        >Trình độ<select id="level">
+          <option>HSK 1</option>
+          <option>HSK 2</option>
+          <option>HSK 3</option>
+          <option>HSK 4</option>
+          <option>HSK 5</option>
+          <option>HSK 6</option>
+          <option>HSK 7–9</option>
+        </select></label
+      >
+      <label
+        >Độ dài dự kiến (chữ)<input
+          id="length"
+          type="number"
+          min="30"
+          max="2000"
+      /></label>
+      <label
+        >Thể loại<select id="genre">
+          <option>Đoạn văn</option>
+          <option>Truyện ngắn</option>
+          <option>Hội thoại</option>
+          <option>Nhật ký</option>
+          <option>Tin tức</option>
+          <option>Theo prompt</option>
+        </select></label
+      >
+      <label
+        >Chữ Hán<select id="script">
+          <option>Giản thể</option>
+          <option>Phồn thể</option>
+        </select></label
+      >
+      <label
+        >Model Gemini<input
+          id="model"
+          spellcheck="false"
+          placeholder="gemini-3.1-flash-lite"
+      /></label>
+      <label
+        >Mức sáng tạo (0–2)<input
+          id="temperature"
+          type="number"
+          min="0"
+          max="2"
+          step="0.1"
+      /></label>
     </div>
     <p>
-      Chủ đề được gửi đến Google. Gói miễn phí có hạn mức và Google có thể dùng
-      dữ liệu để cải thiện sản phẩm.
+      Gemini nhận chủ đề, prompt và các tùy chọn tạo bài. Google có thể dùng dữ
+      liệu của gói miễn phí để cải thiện sản phẩm.
     </p>
-    <textarea id="draft" hidden></textarea>
-    <p id="err"></p>
+    <p id="err" role="alert"></p>
     <div class="row">
-      <button id="ask">Tạo bài</button
-      ><button id="use" class="primary" disabled>Dùng bài này</button>
+      <button id="saveAI" class="primary">Lưu cài đặt</button>
     </div>
   </dialog>
   <dialog id="job">
