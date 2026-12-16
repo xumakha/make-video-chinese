@@ -43,8 +43,12 @@ async function request(url, body) {
 }
 const config = JSON.parse(localStorage.hanzi || "{}");
 const savedVoice = config.voice;
+if (config.source === undefined)
+  $("readingTitle").value = "Luyện đọc HSK3 – Một buổi sáng yên bình";
 const fields = [
-  ...document.querySelectorAll("#settings input,#settings select,#source"),
+  ...document.querySelectorAll(
+    "#settings input,#settings select,#source,#readingTitle",
+  ),
 ];
 let library = config.library || [],
   theme = config.theme || 0,
@@ -153,6 +157,7 @@ let bg,
   sound,
   baseTimes,
   previewTimes,
+  heading,
   frame,
   version = 0;
 const audio = (id) => new Audio("/media/" + id);
@@ -253,9 +258,72 @@ function split() {
   }
   return result;
 }
+// Title positions are measured relative to the first text row, in 720p units.
+function layoutTitle() {
+  const title = val("readingTitle").trim().replace(/\s+/g, " ");
+  if (!title) return null;
+  const match = title.match(
+    /^(Luyện đọc HSK\s*\d+(?:[–-]\d+)?)\s+[–—-]\s+(.+)$/iu,
+  );
+  const topic = match ? match[2] : title;
+  const words = topic.match(/\p{Script=Han}|[^\s\p{Script=Han}]+| +/gu);
+  let lines, size;
+  pen.save();
+  for (size = 50; size >= 30; size -= 2) {
+    pen.font = "bold " + size + "px " + val("font");
+    lines = [];
+    let line = "";
+    for (const word of words) {
+      if (line.trim() && pen.measureText(line + word).width > 624) {
+        lines.push(line.trim());
+        line = "";
+      }
+      line += word;
+    }
+    if (line.trim()) lines.push(line.trim());
+    if (lines.length <= 3 || size === 30) break;
+  }
+  pen.restore();
+  const bottom =
+    (on("showPy") ? num("pySize") * 0.8 : 0) +
+    num("size") * 0.5 +
+    60 +
+    size * 0.5;
+  const first = bottom + (lines.length - 1) * size * 1.25;
+  return {
+    lines,
+    size,
+    level: match?.[1],
+    first,
+    offset: first + (match ? size * 0.6 + 32 : 0),
+  };
+}
+function drawTitle(ctx, top) {
+  if (!heading) return;
+  const { level, offset, first, lines, size } = heading;
+  ctx.save();
+  function line(text, y, font, color) {
+    if (y <= 105) return;
+    ctx.globalAlpha = Math.min(1, (y - 105) / 90);
+    ctx.fillStyle = color;
+    ctx.font = font;
+    ctx.fillText(text, 360, y, 624);
+  }
+  if (level) line(level, top - offset, "bold 32px Arial", val("pyColor"));
+  lines.forEach((text, i) =>
+    line(
+      text,
+      top - first + i * size * 1.25,
+      "bold " + size + "px " + val("font"),
+      val("color"),
+    ),
+  );
+  ctx.restore();
+}
 function rebuild() {
   stop();
   version++;
+  heading = layoutTitle();
   const next = split();
   if (
     JSON.stringify(next) !==
@@ -324,7 +392,12 @@ function duration() {
         num("speed");
 }
 function firstY(t) {
-  if (cover) return 640 - step * Math.min(2, (rows.length - 1) / 2);
+  if (cover) {
+    const centered = 640 - step * Math.min(2, (rows.length - 1) / 2);
+    return heading
+      ? Math.max(230 + heading.offset, centered + heading.offset / 2)
+      : centered;
+  }
   const start = openingY;
   if (!on("speech")) return start - (t * step) / num("speed");
   const times = sound?.times ?? previewTimes,
@@ -369,6 +442,7 @@ function draw(t = position, ctx = pen) {
   ctx.shadowBlur = 5;
   ctx.shadowColor = "#0007";
   const top = firstY(t);
+  drawTitle(ctx, top);
   rows.forEach((row, i) => {
     const y = top + i * step;
     if (y < -step || y > 1280 + step) return;
@@ -528,12 +602,22 @@ $("settings").oninput = (e) => {
   if (["rate", "pitch", "voice"].includes(e.target.id)) sound = null;
   rebuild();
 };
+$("readingTitle").oninput = () => {
+  $("undoAI").hidden = true;
+  stop();
+  cover = true;
+  position = 0;
+  heading = layoutTitle();
+  persist();
+  draw();
+};
 $("source").oninput = () => {
   $("undoAI").hidden = true;
   edits = {};
   rebuild();
 };
 $("clear").onclick = () => {
+  $("readingTitle").value = "";
   $("source").value = "";
   $("source").oninput();
   $("source").focus();
@@ -646,6 +730,7 @@ action("saveAI", async () => {
 let previousAI;
 $("undoAI").onclick = () => {
   if (!previousAI) return;
+  $("readingTitle").value = previousAI.title;
   $("source").value = previousAI.text;
   edits = previousAI.edits;
   previousAI = null;
@@ -662,19 +747,22 @@ action("ai", async () => {
   for (const id of ["aiSettings", "clear", "load", "undoAI", "render"])
     $(id).disabled = true;
   source.readOnly = true;
+  $("readingTitle").readOnly = true;
   try {
-    const text = await aiCall("generate");
-    previousAI = { text: original, edits };
+    const { title, text } = await aiCall("generate");
+    previousAI = { text: original, title: val("readingTitle"), edits };
+    $("readingTitle").value = title;
     source.value = text;
     edits = {};
     rebuild();
     source.scrollTop = 0;
     $("pairs").scrollTop = 0;
     $("undoAI").hidden = false;
-    notify("Đã điền bài mới và cập nhật pinyin.");
+    notify("Đã cập nhật tiêu đề, bài đọc và pinyin.");
   } finally {
     $("ai").lastChild.textContent = "Tạo bằng AI";
     source.readOnly = false;
+    $("readingTitle").readOnly = false;
     for (const id of ["aiSettings", "clear", "load", "undoAI", "render"])
       $(id).disabled = false;
   }

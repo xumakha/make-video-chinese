@@ -21,7 +21,7 @@ try {
 } finally { $sha.Dispose() }
 
 function Open-HanziStudio {
-    Write-Host 'Dang mo Hanzi Studio Desktop 2.0.3...' -ForegroundColor Green
+    Write-Host 'Dang mo Hanzi Studio Desktop 2.0.4...' -ForegroundColor Green
     Start-Process -FilePath $installed -WorkingDirectory $homeDir
 }
 if ($OpenIfCurrent -and (Test-Path -LiteralPath $stamp) -and (Test-Path -LiteralPath $installed)) {

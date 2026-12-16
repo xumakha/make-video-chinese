@@ -12,7 +12,8 @@ const path = require("node:path"),
     `
     global.fetch=async(url,opts)=>{
       if(opts.headers['x-goog-api-key']!=='mock-token'||!opts.body.includes("Chào hỏi")||!opts.body.includes("Ví dụ")) throw Error("invalid request");
-      return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"你好，朋友！"}]}}]})}
+      if(!JSON.parse(opts.body).generationConfig.responseSchema.required.includes("title"))throw Error("missing title");
+      return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({title:"Chào người bạn mới",text:"你好，朋友！"})}]}}]})}
     };
     require(${JSON.stringify(path.resolve(__dirname, "desktop.cjs"))});
   `,
@@ -36,8 +37,10 @@ const path = require("node:path"),
       await p.locator("#pairs input").first().inputValue(),
       /qīng chén/,
     );
+    await p.fill("#readingTitle", "Bài đọc của tôi");
     await p.click("#aiSettings");
     await p.fill("#key", "mock-token");
+    await p.selectOption("#level", "HSK 4");
     await p.fill("#topic", "Chào hỏi");
     await p.fill("#prompt", "Ví dụ");
     await p.click("#saveAI");
@@ -52,13 +55,23 @@ const path = require("node:path"),
     assert.equal(await p.inputValue("#key"), "");
     assert.equal(await p.inputValue("#topic"), "Chào hỏi");
     await p.click("#close");
+    assert.equal(await p.inputValue("#readingTitle"), "Bài đọc của tôi");
     await p.click("#ai");
     await p.waitForSelector("#undoAI");
     await p.click("#undoAI");
+    assert.equal(await p.inputValue("#readingTitle"), "Bài đọc của tôi");
     assert.match(await p.inputValue("#source"), /清晨/);
     await p.click("#ai");
     await p.waitForSelector("#undoAI");
     assert.equal(await p.inputValue("#source"), "你好，朋友！");
+    assert.equal(
+      await p.inputValue("#readingTitle"),
+      "Luyện đọc HSK4 – Chào người bạn mới",
+    );
+    assert.equal(await p.locator("#pairs input").count(), 1);
+    await p.fill("#readingTitle", "");
+    assert(await p.evaluate(() => heading === null));
+    await p.fill("#readingTitle", "Luyện đọc HSK3 – Chào người bạn mới");
     assert(
       !(await p.evaluate(() => localStorage.hanzi.includes("mock-token"))),
     );

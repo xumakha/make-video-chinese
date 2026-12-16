@@ -103,7 +103,8 @@ function createAI(dir, safeStorage, send = fetch) {
         " Chinese.",
       b.topic && "Topic: " + b.topic,
       b.prompt,
-      "Return only the requested Chinese text with punctuation, one short sentence per line. No pinyin, translation, title, commentary or markdown.",
+      "Write the passage in the text field, one short Chinese sentence per line with punctuation. Do not include a heading, pinyin, translation, commentary or markdown in text.",
+      "In the title field, give this specific passage a short Vietnamese title of 3 to 8 words describing its main event or subject. Do not include the HSK level, Luyện đọc, quotation marks or a generic label.",
     ]
       .filter(Boolean)
       .join("\n");
@@ -123,7 +124,18 @@ function createAI(dir, safeStorage, send = fetch) {
           },
           body: JSON.stringify({
             contents: [{ parts: [{ text: instructions }] }],
-            generationConfig: { temperature: b.temperature },
+            generationConfig: {
+              temperature: b.temperature,
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  title: { type: "STRING" },
+                  text: { type: "STRING" },
+                },
+                required: ["title", "text"],
+              },
+            },
           }),
         },
       );
@@ -145,11 +157,27 @@ function createAI(dir, safeStorage, send = fetch) {
       .map((p) => p.text)
       .join("")
       .trim();
-    if (!result || !/[\p{Script=Han}]/u.test(result))
-      throw Error("Gemini chưa trả về bài tiếng Trung. Hãy thử lại.");
-    if (result.length > 4000)
+    let passage;
+    try {
+      passage = JSON.parse(result);
+    } catch {
+      throw Error("Gemini chưa trả về đủ tiêu đề và bài đọc. Hãy thử lại.");
+    }
+    const topic =
+      typeof passage?.title === "string"
+        ? passage.title.trim().replace(/\s+/g, " ")
+        : "";
+    const text = typeof passage?.text === "string" ? passage.text.trim() : "";
+    if (!topic || !/\p{Script=Han}/u.test(text))
+      throw Error(
+        "Gemini chưa trả về đủ tiêu đề và bài tiếng Trung. Hãy thử lại.",
+      );
+    if (text.length > 4000)
       throw Error("Bài dài quá 4.000 ký tự. Hãy giảm độ dài trong Cài đặt AI.");
-    return result;
+    const level = b.level.replace(/\s+/g, "");
+    const title = "Luyện đọc " + level + " – " + topic;
+    if (title.length > 100) throw Error("Tiêu đề AI quá dài. Hãy thử lại.");
+    return { title, text };
   }
   return { settings, save, removeKey, generate };
 }
