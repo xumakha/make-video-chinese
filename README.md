@@ -12,7 +12,7 @@
 
 1. Tải ZIP từ GitHub hoặc dùng gói đầy đủ Hanzi-Studio-Windows-x64.zip. Bấm **Extract All** để giải nén vào thư mục có quyền ghi. Đóng Hanzi Studio cũ, kể cả biểu tượng trong khay hệ thống.
 2. Nhấp đúp **Build-EXE.bat**. Bản từ GitHub cần Internet lần đầu để tải Electron, Node.js, FFmpeg và các thư viện. Bản đầy đủ có thể build ngoại tuyến. Máy cần Windows 10/11 x64 với PowerShell 5.1 và .NET Framework 4.x đi kèm Windows. Script kiểm tra mã SHA-256, thử giọng Mandarin và bộ mã hóa video trước khi đóng gói. Không cần tự cài Node.js, npm, FFmpeg hay Visual Studio.
-3. Sau khi cài xong, **Hanzi Studio Desktop 2.0.1** tự mở. Góc trái có nhãn **v2.0.1**. Lần sau có thể mở từ Desktop hoặc dùng **Mo-Hanzi-Studio.bat** để kiểm tra thay đổi trong thư mục mã nguồn và tự build lại nếu cần. Ứng dụng đã cài cho tài khoản hiện tại trong %LOCALAPPDATA%\Hanzi Studio. Bạn có thể xóa thư mục giải nén sau khi cài. Một bản EXE riêng cũng nằm cạnh Build-EXE.bat.
+3. Sau khi cài xong, **Hanzi Studio Desktop 2.0.2** tự mở. Góc trái có nhãn **v2.0.2**. Lần sau có thể mở từ Desktop hoặc dùng **Mo-Hanzi-Studio.bat** để kiểm tra thay đổi trong thư mục mã nguồn và tự build lại nếu cần. Ứng dụng đã cài cho tài khoản hiện tại trong %LOCALAPPDATA%\Hanzi Studio. Bạn có thể xóa thư mục giải nén sau khi cài. Một bản EXE riêng cũng nằm cạnh Build-EXE.bat.
 4. Có thể chép riêng EXE sang máy Windows x64 khác. Lần đầu mở, ứng dụng giải nén thành phần chạy vào %LOCALAPPDATA%\Hanzi Studio. Bản EXE lưu video trong thư mục output và nhạc, nền trong media tại đây. Nếu chuyển từ bản BAT, chép thư mục media cũ vào đây để dùng lại tệp đã tải lên.
 5. Bấm **Thư mục xuất** trong ứng dụng để xem các MP4. Đợi xuất xong trước khi đóng cửa sổ.
 
@@ -28,7 +28,7 @@
 1. Nhập bài, tải TXT UTF-8 hoặc nhấn **Tạo bằng AI**.
 2. Mỗi xuống dòng bắt đầu một dòng mới. Câu dài tự ngắt theo chiều rộng. Bấm vào pinyin để sửa cách đọc của chữ đa âm. Nên chốt nội dung, cỡ chữ và ngắt dòng trước khi sửa pinyin. Thay bài sẽ đặt lại các chỉnh sửa. Lưu TXT lưu nguyên văn chữ Hán.
 3. Nền mặc định màu đen. Bấm ô đen để bỏ nền tùy chỉnh. Dấu cộng thêm nền hoặc nhạc. Nên dùng video MP4 H.264 và nhạc MP3, WAV. Nền được cắt giữa cho vừa khung, tắt âm thanh gốc. Nhạc và video tự lặp.
-4. Chọn số giây mỗi dòng. Nếu bật giọng đọc, chuyển động tự theo thời lượng giọng hệ thống. Nếu Windows thiếu giọng Mandarin, ứng dụng tự dùng giọng máy eSpeak NG đi kèm. Giọng này chạy ngoại tuyến, âm sắc có thể kém tự nhiên hơn giọng Windows. Có thể xuất không giọng.
+4. Chọn số giây mỗi dòng. Bật **Đọc theo bài** để chữ cuộn theo giọng đọc. Tốc độ 0,50× kéo dài phần đọc gấp đôi, 1,00× là tốc độ gốc và 2,00× rút ngắn phần đọc còn một nửa. Dấu ≈ cho biết thời lượng đang được ước tính trước khi tạo giọng. Nếu Windows thiếu giọng Mandarin, ứng dụng tự dùng giọng máy eSpeak NG đi kèm. Giọng này chạy ngoại tuyến, âm sắc có thể kém tự nhiên hơn giọng Windows. Có thể xuất không giọng.
 5. Xem trước rồi bấm Xuất MP4. Giữ cửa sổ mở đến khi hoàn tất. Video H.264 30 fps nằm trong output. Tối đa 300 dòng và 120 phút mỗi lần xuất.
 
 Ứng dụng lưu bài hiện tại, cài đặt và danh sách tệp trong bộ nhớ cục bộ. Tệp nền và nhạc được chép vào media. Âm thanh tổng hợp trong temp được dọn khi mở lại sau 24 giờ. Không chia sẻ các thư mục này nếu chứa nội dung riêng tư.

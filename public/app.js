@@ -151,6 +151,8 @@ let bg,
   started = 0,
   cover = true,
   sound,
+  baseTimes,
+  previewTimes,
   frame,
   version = 0;
 const audio = (id) => new Audio("/media/" + id);
@@ -260,6 +262,7 @@ function rebuild() {
     JSON.stringify(rows.map(({ zh, py }) => ({ zh, py })))
   ) {
     sound = null;
+    baseTimes = null;
     narration = null;
     rows = next;
     $("pairs").replaceChildren();
@@ -285,6 +288,20 @@ function rebuild() {
     Array.from(val("source").replace(/\s/g, "")).length + " ký tự";
   $("lines").textContent = rows.length + " dòng";
   step = num("size") * 1.36 + (on("showPy") ? num("pySize") * 1.35 : 0) + 67;
+  const rate = 1 + num("rate") / 100;
+  if (baseTimes) previewTimes = baseTimes.map((t) => t / rate);
+  else {
+    previewTimes = [0];
+    for (const row of rows) {
+      const estimate = Array.from(row.zh).length / 4 + 0.25;
+      previewTimes.push(previewTimes.at(-1) + estimate / rate);
+    }
+  }
+  $("rate").previousSibling.querySelector("output").textContent =
+    rate.toFixed(2).replace(".", ",") + "×";
+  $("rateHint").textContent = on("speech")
+    ? "Chữ cuộn theo tốc độ giọng đọc."
+    : "Bật “Đọc theo bài” để áp dụng tốc độ này cho video.";
   $("speed").disabled = on("speech");
   $("speed").previousSibling.querySelector("output").textContent = on("speech")
     ? "Theo giọng đọc"
@@ -301,16 +318,16 @@ function voiced() {
 // Begin with the first Chinese line and its pinyin fully visible.
 const openingY = 1280 * 0.625;
 function duration() {
-  return voiced()
-    ? sound.times.at(-1) + 2.4
+  return on("speech")
+    ? (sound?.times ?? previewTimes).at(-1) + 2.4
     : (Math.max(0, rows.length - 1) + (openingY + step / 2) / step) *
         num("speed");
 }
 function firstY(t) {
   if (cover) return 640 - step * Math.min(2, (rows.length - 1) / 2);
   const start = openingY;
-  if (!voiced()) return start - (t * step) / num("speed");
-  const times = sound.times,
+  if (!on("speech")) return start - (t * step) / num("speed");
+  const times = sound?.times ?? previewTimes,
     x = t - 1.2;
   if (x <= 0) return start - ((start - 640) * t) / 1.2;
   if (x >= times.at(-1))
@@ -381,7 +398,9 @@ function draw(t = position, ctx = pen) {
   }
   ctx.restore();
   if (ctx === pen) {
-    $("time").textContent = clock(t) + " / " + clock(duration());
+    const estimated = on("speech") && !sound && !baseTimes;
+    $("time").textContent =
+      clock(t) + " / " + (estimated ? "≈" : "") + clock(duration());
     $("seek").value = (t / duration()) * 1000;
   }
 }
@@ -425,6 +444,8 @@ async function synthesize(sample) {
     await narration.play();
     return true;
   }
+  baseTimes = result.times.map((t) => t * (1 + body.rate / 100));
+  previewTimes = result.times;
   sound = result;
   narration = new Audio("/temp/" + result.id);
   draw();
@@ -503,6 +524,7 @@ $("seek").oninput = () => {
 $("settings").oninput = (e) => {
   if (e.target.id === "bg") theme = 0;
   if (["bg", "music"].includes(e.target.id)) return changeMedia();
+  if (e.target.id === "voice") baseTimes = null;
   if (["rate", "pitch", "voice"].includes(e.target.id)) sound = null;
   rebuild();
 };

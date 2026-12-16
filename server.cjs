@@ -113,9 +113,6 @@ app.post("/speech", async ({ body: b }, res) => {
     const portable = b.voice === portableVoice;
     if (portable) {
       const { default: speak } = await import("espeak-ng");
-      const speed = String(
-        Math.round(155 * (1 + clamp(b.rate, -50, 100) / 100)),
-      );
       for (const [n, line] of b.lines.entries()) {
         if (res.destroyed) return;
         const engine = await speak({
@@ -125,7 +122,7 @@ app.post("/speech", async ({ body: b }, res) => {
             "-v",
             "cmn",
             "-s",
-            speed,
+            "155",
             "--",
             String(line),
           ],
@@ -137,11 +134,7 @@ app.post("/speech", async ({ body: b }, res) => {
       }
     } else if (win) {
       fs.writeFileSync(dir + "/lines.json", JSON.stringify(b.lines));
-      await powershell(
-        path.resolve(dir),
-        b.voice,
-        String(Math.round(Math.log2(1 + clamp(b.rate, -50, 100) / 100) * 5)),
-      );
+      await powershell(path.resolve(dir), b.voice);
     }
     if (!win && !portable) {
       let i = 0;
@@ -154,7 +147,7 @@ app.post("/speech", async ({ body: b }, res) => {
             "-v",
             b.voice,
             "-r",
-            String(Math.round(175 * (1 + clamp(b.rate, -50, 100) / 100))),
+            "175",
             "-o",
             dir + "/" + n + ".wav",
             "--file-format=WAVE",
@@ -167,16 +160,35 @@ app.post("/speech", async ({ body: b }, res) => {
       await Promise.all([worker(), worker(), worker()]);
     }
     if (res.destroyed) return;
+    // Apply rate once, independently of each voice engine's speed scale.
+    const rate = 1 + clamp(b.rate, -50, 100) / 100;
     for (let n = 0; n < b.lines.length; n++) {
       const name = n + ".wav";
       const wav = fs.readFileSync(dir + "/" + name);
       const seconds =
         wav.readUInt32LE(wav.indexOf("data") + 4) / wav.readUInt32LE(28);
-      times.push(times.at(-1) + seconds);
+      times.push(times.at(-1) + seconds / rate);
       list.push("file " + name);
     }
     fs.writeFileSync(dir + "/list", list.join("\n"));
     const factor = 1 + clamp(b.pitch, -50, 50) / 100;
+    const sampleRate = portable ? 22050 : 24000;
+    const pitchRate = Math.round(sampleRate * factor);
+    const tempo = (rate * sampleRate) / pitchRate;
+    const filters = [`asetrate=${pitchRate}`, "aresample=24000"];
+    // Keep each atempo stage within 0.5–2 and account for the pitch shift.
+    if (tempo !== 1) {
+      filters.push("apad=pad_len=4800");
+      if (tempo < 0.5 || tempo > 2) {
+        const stage = `atempo=${Math.sqrt(tempo)}`;
+        filters.push(stage, stage);
+      } else filters.push(`atempo=${tempo}`);
+    }
+    // Align the final sample with the same timeline used for scrolling.
+    filters.push(
+      "apad",
+      `atrim=end_sample=${Math.round(times.at(-1) * 24000)}`,
+    );
     await run("ffmpeg", [
       "-loglevel",
       "error",
@@ -185,7 +197,7 @@ app.post("/speech", async ({ body: b }, res) => {
       "-i",
       dir + "/list",
       "-af",
-      `asetrate=${Math.round((portable ? 22050 : 24000) * factor)},aresample=24000,atempo=${1 / factor}`,
+      filters.join(","),
       "temp/" + id,
     ]);
     res.json({ id, times });

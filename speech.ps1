@@ -1,4 +1,4 @@
-param([string]$Dir,[string]$Voice,[int]$Rate)
+param([string]$Dir,[string]$Voice)
 $ErrorActionPreference="Stop"
 Add-Type -AssemblyName System.Speech
 $s=New-Object System.Speech.Synthesis.SpeechSynthesizer
@@ -10,7 +10,7 @@ try {
     exit 0
   }
   $s.SelectVoice($Voice)
-  $s.Rate=$Rate
+  $s.Rate=0
   $fmt=New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(24000,[System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen,[System.Speech.AudioFormat.AudioChannel]::Mono)
   $i=0
   foreach ($line in (Get-Content -LiteralPath "$Dir/lines.json" -Raw -Encoding UTF8 | ConvertFrom-Json)) {

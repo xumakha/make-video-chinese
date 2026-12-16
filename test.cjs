@@ -92,7 +92,15 @@ const path = require("node:path"),
       assert.equal(info.streams[0].width, width);
       assert.equal(info.streams[0].height, (width * 16) / 9);
       assert.equal(info.streams.length, withAudio ? 2 : 1);
-      if (withAudio) assert.equal(info.streams[1].codec_name, "aac");
+      if (withAudio) {
+        assert.equal(info.streams[1].codec_name, "aac");
+        assert(
+          Math.abs(
+            Number(info.streams[0].duration) -
+              (await p.evaluate(() => duration())),
+          ) < 0.04,
+        );
+      }
     }
     await render(1080, false);
     if (process.argv.includes("--full")) {
@@ -127,11 +135,40 @@ const path = require("node:path"),
         await p.selectOption("#voice", "Mandarin · eSpeak NG");
       }
       await p.check("#speech");
+      const lengths = [];
+      for (const rate of [-50, 0, 5, 100]) {
+        await p.locator("#rate").fill(String(rate));
+        await p.click("#listen");
+        await p.waitForFunction(
+          () =>
+            narration &&
+            Number.isFinite(narration.duration) &&
+            !$("listen").disabled,
+        );
+        lengths.push(
+          await p.evaluate(() => {
+            stop();
+            return narration.duration;
+          }),
+        );
+      }
+      console.log("Sample durations", lengths);
+      for (const [i, multiplier] of [0.5, 1, 1.05, 2].entries()) {
+        assert(Math.abs(lengths[i] * multiplier - lengths[1]) < 0.03);
+      }
+      await p.locator("#rate").fill("25");
       await p.click("#play");
       await p.waitForFunction(() => playing);
       await p.waitForTimeout(1600);
       assert(await p.evaluate(() => playing && !narration.paused));
+      const normal = await p.evaluate(() => sound.times.at(-1) * 1.25);
+      await p.locator("#rate").fill("50");
+      assert(await p.evaluate(() => !sound));
       await render(720, true);
+      assert(
+        Math.abs((await p.evaluate(() => sound.times.at(-1))) * 1.5 - normal) <
+          0.03,
+      );
     }
     assert.deepEqual(errors, []);
   } finally {
