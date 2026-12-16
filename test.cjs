@@ -10,6 +10,7 @@ const path = require("node:path"),
   fs.writeFileSync(
     entry,
     `
+    require("electron").BrowserWindow.prototype.show=function(){this.webContents.setBackgroundThrottling(false)};
     global.fetch=async(url,opts)=>{
       if(opts.headers['x-goog-api-key']!=='mock-token'||!opts.body.includes("Chào hỏi")||!opts.body.includes("Ví dụ")) throw Error("invalid request");
       if(!JSON.parse(opts.body).generationConfig.responseSchema.required.includes("title"))throw Error("missing title");

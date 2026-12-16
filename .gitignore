@@ -9,3 +9,5 @@ win-build/
 *.exe
 .env
 .env.*
+
+recordings/

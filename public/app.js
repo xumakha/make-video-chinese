@@ -161,10 +161,11 @@ let bg,
   frame,
   version = 0;
 const audio = (id) => new Audio("/media/" + id);
-function stop() {
+function stop(except) {
   playing = false;
   cancelAnimationFrame(frame);
-  for (const a of [bg, track, narration]) a?.pause?.();
+  for (const a of [bg, track, narration, $("review"), recorder.player])
+    if (a !== except) a?.pause?.();
   icon($("play").firstElementChild, "play");
 }
 function changeMedia() {
@@ -367,11 +368,12 @@ function rebuild() {
   }
   $("rate").previousSibling.querySelector("output").textContent =
     rate.toFixed(2).replace(".", ",") + "×";
-  $("rateHint").textContent = on("speech")
+  $("rateHint").textContent = useTTS()
     ? "Chữ cuộn theo tốc độ giọng đọc."
     : "Bật “Đọc theo bài” để áp dụng tốc độ này cho video.";
-  $("speed").disabled = on("speech");
-  $("speed").previousSibling.querySelector("output").textContent = on("speech")
+  recorder.update();
+  $("speed").disabled = useTTS();
+  $("speed").previousSibling.querySelector("output").textContent = useTTS()
     ? "Theo giọng đọc"
     : val("speed") + " s/dòng";
   position = 0;
@@ -380,16 +382,23 @@ function rebuild() {
   persist();
   draw();
 }
+function useTTS() {
+  return !on("useRecording") && on("speech");
+}
 function voiced() {
-  return on("speech") && sound;
+  return useTTS() && sound;
 }
 // Begin with the first Chinese line and its pinyin fully visible.
 const openingY = 1280 * 0.625;
+function scrollDuration() {
+  return (
+    (Math.max(0, rows.length - 1) + (openingY + step / 2) / step) * num("speed")
+  );
+}
 function duration() {
-  return on("speech")
+  return useTTS()
     ? (sound?.times ?? previewTimes).at(-1) + 2.4
-    : (Math.max(0, rows.length - 1) + (openingY + step / 2) / step) *
-        num("speed");
+    : Math.max(scrollDuration(), recorder.active?.seconds || 0);
 }
 function firstY(t) {
   if (cover) {
@@ -399,7 +408,13 @@ function firstY(t) {
       : centered;
   }
   const start = openingY;
-  if (!on("speech")) return start - (t * step) / num("speed");
+  if (!useTTS()) {
+    const y = start - (t * step) / num("speed");
+    if (recorder.recording || recorder.active?.seconds > scrollDuration()) {
+      return Math.max(y, 640 - (rows.length - 1) * step);
+    }
+    return y;
+  }
   const times = sound?.times ?? previewTimes,
     x = t - 1.2;
   if (x <= 0) return start - ((start - 640) * t) / 1.2;
@@ -472,23 +487,30 @@ function draw(t = position, ctx = pen) {
   }
   ctx.restore();
   if (ctx === pen) {
-    const estimated = on("speech") && !sound && !baseTimes;
+    const estimated = useTTS() && !sound && !baseTimes;
     $("time").textContent =
       clock(t) + " / " + (estimated ? "≈" : "") + clock(duration());
     $("seek").value = (t / duration()) * 1000;
   }
 }
-function ensure() {
+function ensure(forRecording = false) {
+  if (
+    !forRecording &&
+    on("useRecording") &&
+    (!recorder.active || recorder.player?.error)
+  )
+    throw Error("Hãy ghi âm, chọn bản thu khác hoặc tắt Tự thu âm.");
   if (!rows.length) throw Error("Hãy nhập bài đọc.");
   if (rows.length > 300)
     throw Error("Hãy chia bài thành các phần dưới 300 dòng.");
   if (bg && !(bg.videoWidth || bg.naturalWidth))
     throw Error("Nền chưa sẵn sàng. Hãy kiểm tra tệp.");
-  if (track?.error) throw Error("Hãy chọn lại nhạc nền.");
+  if (!forRecording && track?.error) throw Error("Hãy chọn lại nhạc nền.");
 }
 async function prepare(sample = false) {
   $("render").disabled = true;
   $("play").disabled = true;
+  $("record").disabled = true;
   $("listen").disabled = true;
   $("saved").textContent = "Đang tạo giọng đọc…";
   try {
@@ -496,6 +518,7 @@ async function prepare(sample = false) {
   } finally {
     $("render").disabled = $("job").open;
     $("play").disabled = false;
+    $("record").disabled = false;
     $("listen").disabled = false;
     $("saved").textContent = "Đã lưu trên máy";
   }
@@ -531,6 +554,8 @@ function sync() {
     track.volume = num("volume") / 100;
     track.currentTime = position % track.duration;
   }
+  if (recorder.active)
+    recorder.player.currentTime = Math.min(position, recorder.active.seconds);
   if (voiced()) narration.currentTime = Math.max(0, position - 1.2);
 }
 function tick() {
@@ -549,7 +574,7 @@ async function play() {
   if (playing) return stop();
   stop();
   ensure();
-  if (on("speech") && !sound && !(await prepare())) return;
+  if (useTTS() && !sound && !(await prepare())) return;
   if (position >= duration()) position = 0;
   cover = false;
   sync();
@@ -558,6 +583,14 @@ async function play() {
     await track.play();
   }
   if (bg?.play) await bg.play();
+  if (recorder.active && position < recorder.active.seconds) {
+    try {
+      await recorder.player.play();
+    } catch {
+      stop();
+      throw Error("Không phát được bản thu. Hãy chọn lại.");
+    }
+  }
   playing = true;
   icon($("play").firstElementChild, "pause");
   started = performance.now() - position * 1000;
@@ -596,6 +629,7 @@ $("seek").oninput = () => {
   draw();
 };
 $("settings").oninput = (e) => {
+  if (e.target.id === "review") return;
   if (e.target.id === "bg") theme = 0;
   if (["bg", "music"].includes(e.target.id)) return changeMedia();
   if (e.target.id === "voice") baseTimes = null;
@@ -744,7 +778,14 @@ action("ai", async () => {
   const source = $("source");
   const original = source.value;
   $("ai").lastChild.textContent = "Đang tạo…";
-  for (const id of ["aiSettings", "clear", "load", "undoAI", "render"])
+  for (const id of [
+    "aiSettings",
+    "clear",
+    "load",
+    "undoAI",
+    "render",
+    "record",
+  ])
     $(id).disabled = true;
   source.readOnly = true;
   $("readingTitle").readOnly = true;
@@ -763,7 +804,14 @@ action("ai", async () => {
     $("ai").lastChild.textContent = "Tạo bằng AI";
     source.readOnly = false;
     $("readingTitle").readOnly = false;
-    for (const id of ["aiSettings", "clear", "load", "undoAI", "render"])
+    for (const id of [
+      "aiSettings",
+      "clear",
+      "load",
+      "undoAI",
+      "render",
+      "record",
+    ])
       $(id).disabled = false;
   }
 });
@@ -799,6 +847,7 @@ function encode(signal) {
           music: val("music"),
           volume: num("volume"),
           speech: voiced()?.id,
+          recording: recorder.active?.id,
         }),
       );
     ws.onclose = () =>
@@ -841,6 +890,8 @@ function encode(signal) {
 action("render", async () => {
   stop();
   ensure();
+  if (duration() > 7200)
+    throw Error("Video dài quá 120 phút. Hãy chia bài thành hai phần.");
   const controller = new AbortController();
   $("job").showModal();
   $("status").textContent = "Đang chuẩn bị…";
@@ -851,7 +902,7 @@ action("render", async () => {
     $("job").close();
   };
   try {
-    if (on("speech") && !sound && !(await prepare())) return;
+    if (useTTS() && !sound && !(await prepare())) return;
     cover = false;
     const file = await encode(controller.signal);
     notify("Đã lưu trong " + file.slice(1));
@@ -864,6 +915,7 @@ action("render", async () => {
     draw();
   }
 });
+const recorder = createRecorder();
 bg = null;
 rebuild();
 changeMedia();

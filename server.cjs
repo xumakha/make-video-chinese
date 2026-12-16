@@ -12,7 +12,7 @@ const app = express(),
   port = token ? 3766 : 3765,
   host = "127.0.0.1:" + port,
   origin = "http://" + host;
-for (const dir of ["media", "output", "temp"])
+for (const dir of ["media", "output", "temp", "recordings"])
   fs.mkdirSync(dir, { recursive: true });
 for (const f of fs.readdirSync("temp")) {
   if (
@@ -47,7 +47,7 @@ app.get("/pinyin.js", (_, res) =>
     path.resolve(__dirname, "node_modules/pinyin-pro/dist/index.js"),
   ),
 );
-for (const dir of ["media", "output", "temp"])
+for (const dir of ["media", "output", "temp", "recordings"])
   app.use("/" + dir, express.static(dir));
 const valid = (f) =>
   typeof f === "string" &&
@@ -65,7 +65,57 @@ app.post("/media", upload.single("file"), (req, res) => {
   fs.renameSync(file.path, "media/" + id);
   res.json({ id });
 });
+const validRecording = (id) =>
+  typeof id === "string" && /^[a-f0-9-]{36}\.wav$/.test(id);
+app.post("/recording", upload.single("recording"), async (req, res) => {
+  if (!req.file) return res.status(400).send("Không nhận được âm thanh.");
+  const id = randomUUID() + ".wav",
+    file = path.join("recordings", id);
+  try {
+    await run("ffmpeg", [
+      "-loglevel",
+      "error",
+      "-f",
+      "webm",
+      "-i",
+      req.file.path,
+      "-vn",
+      "-ac",
+      "1",
+      "-ar",
+      "48000",
+      "-c:a",
+      "pcm_s16le",
+      file,
+    ]);
+    const fd = fs.openSync(file, "r");
+    const header = Buffer.alloc(256);
+    try {
+      fs.readSync(fd, header, 0, header.length, 0);
+    } finally {
+      fs.closeSync(fd);
+    }
+    const offset = header.indexOf("data");
+    if (offset < 0) throw Error("Invalid WAV header");
+    const seconds = header.readUInt32LE(offset + 4) / header.readUInt32LE(28);
+    if (!Number.isFinite(seconds) || seconds < 0.15)
+      throw Error("Empty recording");
+    res.json({ id, seconds });
+  } catch {
+    fs.rmSync(file, { force: true });
+    res
+      .status(400)
+      .send("Không lưu được bản thu. Hãy kiểm tra micro và dung lượng đĩa.");
+  } finally {
+    fs.rmSync(req.file.path, { force: true });
+  }
+});
 app.use(express.json());
+app.post("/delete-recording", ({ body }, res) => {
+  if (!validRecording(body.id)) return res.sendStatus(400);
+  fs.rmSync(path.join("recordings", body.id), { force: true });
+  res.sendStatus(200);
+});
 const clamp = (x, min, max) => Math.min(max, Math.max(min, Number(x) || 0));
 const win = process.platform === "win32";
 const powershell = (...args) =>
@@ -271,7 +321,10 @@ wss.on("connection", (socket) => {
         "pipe:0",
       ];
       const audio = [];
-      if (/^[a-f0-9-]{36}\.wav$/.test(b.speech)) {
+      if (validRecording(b.recording)) {
+        args.push("-i", "recordings/" + b.recording);
+        audio.push("[1:a]apad[a1]");
+      } else if (/^[a-f0-9-]{36}\.wav$/.test(b.speech)) {
         args.push("-i", "temp/" + b.speech);
         audio.push("[1:a]adelay=1200:all=1,apad[a1]");
       }

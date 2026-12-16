@@ -4,12 +4,12 @@
     name="viewport"
     content="width=device-width, initial-scale=1"
   /><link rel="icon" href="/Hanzi.ico" /><title>
-    Hanzi Studio Desktop 2.0.4
+    Hanzi Studio Desktop 2.0.5
   </title>
   <link rel="stylesheet" href="style.css" />
   <header>
     <b class="logo">汉</b
-    ><strong>Hanzi Studio <span class="version">v2.0.4</span></strong
+    ><strong>Hanzi Studio <span class="version">v2.0.5</span></strong
     ><span id="saved"><i data-i="check"></i> Đã lưu trên máy</span>
     <button id="aiSettings"><i data-i="settings-2"></i>Cài đặt AI</button>
     <button id="folder"><i data-i="folder-open"></i>Thư mục xuất</button>
@@ -68,6 +68,11 @@
         <small>9 : 16</small>
       </div>
       <div id="screen"><canvas width="720" height="1280"></canvas></div>
+      <div id="recordBar" class="row" hidden>
+        <span id="recordClock" role="status">00:00</span>
+        <button id="stopRecording">Dừng và lưu</button>
+        <button id="cancelRecording">Hủy</button>
+      </div>
       <div class="controls">
         <button id="restart" title="Về đầu"><i data-i="rotate-ccw"></i></button
         ><button class="primary" id="play" title="Phát / Dừng">
@@ -122,17 +127,32 @@
       </details>
       <details open>
         <summary><i data-i="mic"></i>Giọng đọc</summary>
-        <label>Đọc theo bài<input type="checkbox" id="speech" /></label>
-        <select id="voice">
-          <option>Tingting</option>
-          <option value="Eddy (Chinese (China mainland))">Eddy</option>
-          <option value="Flo (Chinese (China mainland))">Flo</option>
-          <option>Meijia</option>
-        </select>
-        <div data-range="rate,-50,100,0,%">Tốc độ đọc</div>
-        <p id="rateHint"></p>
-        <div data-range="pitch,-50,50,0,%">Cao độ</div>
-        <button id="listen"><i data-i="audio-lines"></i>Nghe thử</button>
+        <label>Tự thu âm<input type="checkbox" id="useRecording" /></label>
+        <div id="micControls" hidden>
+          <p>
+            Bấm ghi âm rồi đọc theo chữ chạy. Nhạc nền sẽ tắt trong lúc thu.
+          </p>
+          <button id="record"><i data-i="mic"></i>Ghi âm</button>
+          <div id="takePanel" hidden>
+            <select id="take" aria-label="Bản thu đã lưu"></select>
+            <audio id="review" controls preload="metadata"></audio>
+            <button id="deleteTake">Xóa bản thu này</button>
+          </div>
+          <p id="micStatus" role="status"></p>
+        </div>
+        <div id="ttsControls">
+          <label>Đọc theo bài<input type="checkbox" id="speech" /></label>
+          <select id="voice">
+            <option>Tingting</option>
+            <option value="Eddy (Chinese (China mainland))">Eddy</option>
+            <option value="Flo (Chinese (China mainland))">Flo</option>
+            <option>Meijia</option>
+          </select>
+          <div data-range="rate,-50,100,0,%">Tốc độ đọc</div>
+          <p id="rateHint"></p>
+          <div data-range="pitch,-50,50,0,%">Cao độ</div>
+          <button id="listen"><i data-i="audio-lines"></i>Nghe thử</button>
+        </div>
       </details>
       <details open>
         <summary><i data-i="clapperboard"></i>Đầu ra</summary>
@@ -253,5 +273,6 @@
   <div id="toast" hidden></div>
   <script src="pinyin.js"></script>
   <script src="art.js"></script>
+  <script src="recording.js"></script>
   <script src="app.js"></script>
 </html>

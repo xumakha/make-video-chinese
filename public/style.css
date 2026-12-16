@@ -548,3 +548,53 @@ article {
   font-size: 15px;
   padding: 11px 12px;
 }
+
+#ttsControls > * + *,
+#micControls > * + *,
+#takePanel > * + * {
+  margin-top: 12px;
+}
+#micControls p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+#record,
+#stopRecording {
+  background: #b2343b;
+  color: white;
+  border: 0;
+}
+#record,
+#review {
+  width: 100%;
+  display: flex;
+}
+#review {
+  height: 40px;
+}
+#deleteTake {
+  color: #a62e32;
+}
+#recordBar {
+  margin-top: 14px;
+  min-height: 40px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#recordClock {
+  font-variant-numeric: tabular-nums;
+  color: #a62e32;
+  font-weight: 600;
+}
+#recordClock::before {
+  content: "";
+  display: inline-block;
+  background: #cf343f;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+#micStatus {
+  color: var(--green);
+}
