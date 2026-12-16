@@ -123,12 +123,18 @@ let voices = [
   "Eddy (Chinese (China mainland))",
   "Flo (Chinese (China mainland))",
 ];
+const portableVoice = "Mandarin · eSpeak NG";
 if (win) voices = [];
+voices.push(portableVoice);
 app.get("/voices", async (_, res) => {
-  if (win)
-    voices = JSON.parse(
-      (await powershell("list")).stdout.replace(/^\uFEFF/, ""),
-    );
+  if (win) {
+    try {
+      const { stdout } = await powershell("list");
+      voices = [...JSON.parse(stdout.replace(/^\uFEFF/, "")), portableVoice];
+    } catch {
+      voices = [portableVoice];
+    }
+  }
   res.json(voices);
 });
 app.post("/speech", async ({ body: b }, res) => {
@@ -143,7 +149,32 @@ app.post("/speech", async ({ body: b }, res) => {
     times = [0];
   try {
     const list = [];
-    if (win) {
+    const portable = b.voice === portableVoice;
+    if (portable) {
+      const { default: speak } = await import("espeak-ng");
+      const speed = String(
+        Math.round(155 * (1 + clamp(b.rate, -50, 100) / 100)),
+      );
+      for (const [n, line] of b.lines.entries()) {
+        if (res.destroyed) return;
+        const engine = await speak({
+          arguments: [
+            "-w",
+            "line.wav",
+            "-v",
+            "cmn",
+            "-s",
+            speed,
+            "--",
+            String(line),
+          ],
+        });
+        fs.writeFileSync(
+          dir + "/" + n + ".wav",
+          engine.FS.readFile("line.wav"),
+        );
+      }
+    } else if (win) {
       fs.writeFileSync(dir + "/lines.json", JSON.stringify(b.lines));
       await powershell(
         path.resolve(dir),
@@ -151,7 +182,7 @@ app.post("/speech", async ({ body: b }, res) => {
         String(Math.round(Math.log2(1 + clamp(b.rate, -50, 100) / 100) * 5)),
       );
     }
-    if (!win) {
+    if (!win && !portable) {
       let i = 0;
       async function worker() {
         while (i < b.lines.length && !res.destroyed) {
@@ -178,7 +209,8 @@ app.post("/speech", async ({ body: b }, res) => {
     for (let n = 0; n < b.lines.length; n++) {
       const name = n + ".wav";
       const wav = fs.readFileSync(dir + "/" + name);
-      const seconds = wav.readUInt32LE(wav.indexOf("data") + 4) / 48000;
+      const seconds =
+        wav.readUInt32LE(wav.indexOf("data") + 4) / wav.readUInt32LE(28);
       times.push(times.at(-1) + seconds);
       list.push("file " + name);
     }
@@ -192,7 +224,7 @@ app.post("/speech", async ({ body: b }, res) => {
       "-i",
       dir + "/list",
       "-af",
-      `asetrate=${Math.round(24000 * factor)},aresample=24000,atempo=${1 / factor}`,
+      `asetrate=${Math.round((portable ? 22050 : 24000) * factor)},aresample=24000,atempo=${1 / factor}`,
       "temp/" + id,
     ]);
     res.json({ id, times });

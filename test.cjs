@@ -87,6 +87,9 @@ const path = require("node:path"),
         );
       }
       await p.waitForFunction(() => bg.videoWidth > 0 && track.duration > 0);
+      if (process.argv.includes("--portable")) {
+        await p.selectOption("#voice", "Mandarin · eSpeak NG");
+      }
       await p.check("#speech");
       await p.click("#play");
       await p.waitForFunction(() => playing);

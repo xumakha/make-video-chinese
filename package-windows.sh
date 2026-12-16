@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 mkdir -p win-build
 if [ ! -f win-build/node_modules/node-win-x64/bin/node.exe ]; then
- npm install --prefix win-build --ignore-scripts --force node-win-x64@22
+ npm install --prefix win-build --ignore-scripts --force node-win-x64@22.24.0
 fi
 if [ ! -s win-build/ffmpeg.exe ]; then
  curl -fLsS --retry 2 https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/ffmpeg-win32-x64.gz -o win-build/ffmpeg.gz
